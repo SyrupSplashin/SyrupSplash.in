@@ -23,17 +23,24 @@ const rand = (a = 1) => Math.random() * a;
 const glyphs =
   "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン<>[]{}()$#@*+-=:_";
 
+// Classic Matrix rain tuning
+const COL_WIDTH = 17;
+const STEP_MS = prefersReducedMotion ? 110 : 60; // ms between ticks (higher = slower)
+const FADE_ALPHA = prefersReducedMotion ? 0.10 : 0.06; // lower = longer trails
+
 let cols = 0;
 let drops = [];
 let speeds = [];
+let progress = [];
 let sizes = [];
 let jitter = [];
 
 function reseedMatrix() {
-  cols = Math.max(1, Math.floor(w / 17));
+  cols = Math.max(1, Math.floor(w / COL_WIDTH));
   drops = new Array(cols).fill(0).map(() => rand(h));
-  speeds = new Array(cols).fill(0).map(() => 0.65 + rand(1.6));
-  sizes = new Array(cols).fill(0).map(() => 11 + rand(11));
+  speeds = new Array(cols).fill(0).map(() => 0.45 + rand(0.55));
+  progress = new Array(cols).fill(0).map(() => rand(1));
+  sizes = new Array(cols).fill(0).map(() => 13 + Math.floor(rand(5)));
   jitter = new Array(cols).fill(0).map(() => rand(1));
 }
 
@@ -65,7 +72,7 @@ window.addEventListener(
 function clear() {
   if (!ctx) return;
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = prefersReducedMotion ? "rgba(0,0,0,0.18)" : "rgba(0,0,0,0.10)";
+  ctx.fillStyle = `rgba(0,0,0,${FADE_ALPHA})`;
   ctx.fillRect(0, 0, w, h);
 }
 
@@ -76,32 +83,33 @@ function drawMatrix(t) {
 
   const sway = (mx - 0.5) * 12;
   for (let i = 0; i < cols; i++) {
-    const x = i * 17 + sway;
-    const y = drops[i];
+    progress[i] += speeds[i];
+    if (progress[i] < 1) continue;
+    progress[i] -= 1;
+
     const size = sizes[i];
-    const sp = speeds[i] * (prefersReducedMotion ? 0.45 : 1.0);
-    const alphaHead = 0.12 + jitter[i] * 0.06;
-    const alphaTail = 0.04 + jitter[i] * 0.03;
+    const rowStep = Math.round(size * 1.15);
+    drops[i] += rowStep;
 
-    const head = glyphs[(Math.random() * glyphs.length) | 0];
-    const tail = glyphs[(Math.random() * glyphs.length) | 0];
+    const x = i * COL_WIDTH + sway;
+    const y = drops[i];
 
-    ctx.font = `${size}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace`;
+    if (y >= -rowStep && y <= h + rowStep) {
+      const alphaHead = 0.22 + jitter[i] * 0.14;
+      const head = glyphs[(Math.random() * glyphs.length) | 0];
 
-    ctx.shadowColor = "rgba(165,255,240,0.14)";
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = `rgba(210,255,245,${alphaHead})`;
-    ctx.fillText(head, x, y);
+      ctx.font = `${size}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace`;
+      ctx.shadowColor = "rgba(165,255,240,0.22)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = `rgba(210,255,245,${alphaHead})`;
+      ctx.fillText(head, x, y);
+    }
 
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = `rgba(165,255,240,${alphaTail})`;
-    ctx.fillText(tail, x, y - size * 1.7);
-
-    drops[i] = y + sp * 14;
     if (drops[i] > h + 40) {
-      drops[i] = -rand(h * 0.4);
-      speeds[i] = 0.65 + rand(1.6);
-      sizes[i] = 11 + rand(11);
+      drops[i] = -rand(h * 0.5);
+      speeds[i] = 0.45 + rand(0.55);
+      progress[i] = 0;
+      sizes[i] = 13 + Math.floor(rand(5));
       jitter[i] = rand(1);
     }
   }
@@ -117,10 +125,14 @@ function drawMatrix(t) {
 }
 
 let raf = 0;
+let lastStep = 0;
 function frame(t) {
   if (!ctx) return;
-  clear();
-  drawMatrix(t);
+  if (t - lastStep >= STEP_MS) {
+    lastStep = t;
+    clear();
+    drawMatrix(t);
+  }
   raf = requestAnimationFrame(frame);
 }
 
