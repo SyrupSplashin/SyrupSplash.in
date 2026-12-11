@@ -3,6 +3,7 @@
    ========== */
 
 :root {
+    color-scheme: dark;
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
     --bg0: #070814;
@@ -25,11 +26,13 @@
 html,
 body {
     height: 100%;
+    background-color: var(--bg1);
 }
 
 body {
     font-family: var(--mono);
-    background:
+    background-color: var(--bg1);
+    background-image:
         radial-gradient(1200px 900px at 18% 20%, rgba(165,255,240,0.12), transparent 55%),
         radial-gradient(1200px 900px at 80% 30%, rgba(255,255,255,0.05), transparent 60%),
         radial-gradient(900px 900px at 50% 110%, rgba(165,255,240,0.06), transparent 62%),
@@ -107,6 +110,7 @@ img {
     align-items: center;
     justify-content: center;
     padding: clamp(16px, 4vw, 40px);
+    padding-bottom: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-bottom));
 }
 
 /* Motion + focus */
@@ -433,6 +437,7 @@ img {
 @media (max-width: 560px) {
     .tui {
         padding: 16px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
     }
     .pane-head {
         padding: 10px 12px;
