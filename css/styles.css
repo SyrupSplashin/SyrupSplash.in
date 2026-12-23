@@ -106,11 +106,8 @@ img {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pane::after,
-    .cursor,
-    .out::before,
-    .out::after {
-        animation: none;
+    .item {
+        transition: none;
     }
 }
 

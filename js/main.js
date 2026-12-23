@@ -89,7 +89,7 @@ function buildGlyphAtlas() {
 buildGlyphAtlas();
 document.fonts?.ready?.then(() => {
   buildGlyphAtlas();
-  if (prefersReducedMotion) renderStaticFrame();
+  renderCurrentTrails(0);
 });
 
 let w = 0;
@@ -178,7 +178,7 @@ function reseedMatrix() {
   }
 
   // Warm-start trails in <0.1ms so initial paint already has natural Matrix tails
-  const decay = prefersReducedMotion ? 0.88 : 0.92;
+  const decay = prefersReducedMotion ? 0.89 : 0.92;
   for (let tick = 0; tick < 26; tick++) {
     stepMatrixState(decay);
   }
@@ -256,10 +256,6 @@ function renderCurrentTrails(t) {
   ctx.globalAlpha = 1;
 }
 
-function renderStaticFrame() {
-  renderCurrentTrails(0);
-}
-
 let raf = 0;
 let lastStep = 0;
 
@@ -271,19 +267,19 @@ function stopLoop() {
 }
 
 function startLoop() {
-  if (!ctx || raf || document.hidden || prefersReducedMotion) return;
-  lastStep = performance.now();
+  if (!ctx || raf || document.hidden) return;
+  lastStep = 0;
   raf = requestAnimationFrame(frame);
 }
 
 function frame(t) {
   raf = 0;
-  if (!ctx || document.hidden || prefersReducedMotion) return;
+  if (!ctx || document.hidden) return;
 
-  const stepMs = 60;
-  if (t - lastStep >= stepMs) {
+  const stepMs = prefersReducedMotion ? 110 : 60;
+  if (lastStep === 0 || t - lastStep >= stepMs) {
     lastStep = t;
-    stepMatrixState(0.92);
+    stepMatrixState(prefersReducedMotion ? 0.89 : 0.92);
     renderCurrentTrails(t);
   }
 
@@ -291,11 +287,7 @@ function frame(t) {
 }
 
 applySize();
-if (prefersReducedMotion) {
-  renderStaticFrame();
-} else {
-  startLoop();
-}
+startLoop();
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -307,10 +299,4 @@ document.addEventListener("visibilitychange", () => {
 
 motionQuery?.addEventListener?.("change", (e) => {
   prefersReducedMotion = e.matches;
-  if (prefersReducedMotion) {
-    stopLoop();
-    renderStaticFrame();
-  } else {
-    startLoop();
-  }
 });
